@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="cursed">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RCL&lt;EQUITY&gt; · Shadow Monarch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent:      #4ade80;
+    --accent-dim:  #22c55e;
+    --accent-glow: rgba(74, 222, 128, 0.18);
+  }
+  html[data-theme="amber"] {
+    --accent:      #fbbf24;
+    --accent-dim:  #f59e0b;
+    --accent-glow: rgba(251, 191, 36, 0.18);
+  }
+  html[data-theme="cursed"] {
+    --accent:      #c084fc;
+    --accent-dim:  #a855f7;
+    --accent-glow: rgba(192, 132, 252, 0.22);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
+    background: #f0eee9;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Tweaks panel */
+  .tweaks {
+    position: fixed; right: 16px; bottom: 16px;
+    width: 280px; background: #0b0f14;
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 24px var(--accent-glow);
+    z-index: 1000; display: none; color: #d7e3ee; font-size: 12px;
+  }
+  .tweaks.open { display: block; }
+  .tweaks .head {
+    padding: 10px 12px; border-bottom: 1px solid #1f2a35;
+    background: #10161d; color: var(--accent);
+    font-size: 11px; letter-spacing: 0.16em; font-weight: 600;
+    display: flex; justify-content: space-between;
+  }
+  .tweaks .body { padding: 12px; }
+  .tweaks .row { margin-bottom: 12px; }
+  .tweaks .row-label {
+    font-size: 10px; color: #4a5968; letter-spacing: 0.1em;
+    margin-bottom: 6px; text-transform: uppercase;
+  }
+  .tweaks .seg { display: flex; gap: 0; border: 1px solid #2a3847; }
+  .tweaks .seg button {
+    flex: 1; padding: 6px 4px; background: #07090c; color: #8a9aab;
+    border: none; border-right: 1px solid #2a3847;
+    font-family: inherit; font-size: 10px; cursor: pointer;
+  }
+  .tweaks .seg button:last-child { border-right: none; }
+  .tweaks .seg button.sel { background: var(--accent-glow); color: var(--accent); }
+  .tweaks-toggle {
+    position: fixed; right: 16px; top: 16px; z-index: 999;
+    padding: 8px 14px; background: #0b0f14;
+    border: 1px solid var(--accent); color: var(--accent);
+    font-family: inherit; font-size: 11px;
+    letter-spacing: 0.14em; cursor: pointer;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+  input[type=range] { accent-color: var(--accent); }
+  textarea { color-scheme: dark; }
+</style>
+</head>
+<body>
+
+<button class="tweaks-toggle" onclick="document.getElementById('tweaks').classList.toggle('open')">⚙ TWEAKS</button>
+
+<div class="tweaks" id="tweaks">
+  <div class="head">
+    <span>TWEAKS</span>
+    <span style="color:#4a5968;cursor:pointer" onclick="document.getElementById('tweaks').classList.remove('open')">✕</span>
+  </div>
+  <div class="body">
+    <div class="row">
+      <div class="row-label">🎨 COLOR</div>
+      <div class="seg" id="seg-theme">
+        <button data-theme="green">GREEN</button>
+        <button data-theme="amber">AMBER</button>
+        <button data-theme="cursed">CURSED</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-label">📐 VIEW</div>
+      <div class="seg" id="seg-view">
+        <button data-view="canvas">ALL SCREENS</button>
+        <button data-view="single">SINGLE</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-label">📱 SCREEN (SINGLE)</div>
+      <div class="seg" id="seg-screen">
+        <button data-screen="today">TODAY</button>
+        <button data-screen="trend">TREND</button>
+        <button data-screen="check">CHECK</button>
+      </div>
+      <div class="seg" id="seg-screen2" style="margin-top:-1px">
+        <button data-screen="boss">BOSS</button>
+        <button data-screen="self">SELF</button>
+        <button data-screen="awaken">LV UP</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TWEAK_DEFAULTS = { theme: 'cursed', view: 'single', screen: 'today' };
+const SAVED_TWEAKS_KEY = 'rcl_mobile_tweaks';
+let TWEAKS_M = (() => {
+  try { return { ...TWEAK_DEFAULTS, ...JSON.parse(localStorage.getItem(SAVED_TWEAKS_KEY) || '{}') }; }
+  catch(e) { return { ...TWEAK_DEFAULTS }; }
+})();
+function saveTweaksM() { localStorage.setItem(SAVED_TWEAKS_KEY, JSON.stringify(TWEAKS_M)); }
+document.documentElement.setAttribute('data-theme', TWEAKS_M.theme);
+</script>
+
+<div id="root"></div>
+
+<!-- React 18 + Babel standalone -->
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<!-- DesignCanvas component -->
+<script type="text/babel">
+const DC = {
+  bg: '#f0eee9', grid: 'rgba(0,0,0,0.06)', label: 'rgba(60,50,40,0.7)',
+  title: 'rgba(40,30,20,0.85)', subtitle: 'rgba(60,50,40,0.6)',
+  font: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+};
+
+function DesignCanvas({ children, minScale = 0.1, maxScale = 8 }) {
+  const vpRef = React.useRef(null);
+  const worldRef = React.useRef(null);
+  const tf = React.useRef({ x: 0, y: 0, scale: 1 });
+
+  const apply = React.useCallback(() => {
+    const { x, y, scale } = tf.current;
+    const el = worldRef.current;
+    if (el) el.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale})`;
+  }, []);
+
+  React.useEffect(() => {
+    const vp = vpRef.current;
+    if (!vp) return;
+    const zoomAt = (cx, cy, factor) => {
+      const r = vp.getBoundingClientRect();
+      const px = cx - r.left, py = cy - r.top;
+      const t = tf.current;
+      const next = Math.min(maxScale, Math.max(minScale, t.scale * factor));
+      const k = next / t.scale;
+      t.x = px - (px - t.x) * k; t.y = py - (py - t.y) * k; t.scale = next; apply();
+    };
+    const isMouseWheel = e => e.deltaMode !== 0 || (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 40);
+    let isGesturing = false;
+    const onWheel = e => {
+      e.preventDefault();
+      if (isGesturing) return;
+      if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
+      else if (isMouseWheel(e)) zoomAt(e.clientX, e.clientY, Math.exp(-Math.sign(e.deltaY) * 0.18));
+      else { tf.current.x -= e.deltaX; tf.current.y -= e.deltaY; apply(); }
+    };
+    let gsBase = 1;
+    const onGestureStart = e => { e.preventDefault(); isGesturing = true; gsBase = tf.current.scale; };
+    const onGestureChange = e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, (gsBase * e.scale) / tf.current.scale); };
+    const onGestureEnd = e => { e.preventDefault(); isGesturing = false; };
+    let drag = null;
+    const onPointerDown = e => {
+      const onBg = e.target === vp || e.target === worldRef.current;
+      if (!(e.button === 1 || (e.button === 0 && onBg))) return;
+      e.preventDefault(); vp.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, lx: e.clientX, ly: e.clientY }; vp.style.cursor = 'grabbing';
+    };
+    const onPointerMove = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tf.current.x += e.clientX - drag.lx; tf.current.y += e.clientY - drag.ly;
+      drag.lx = e.clientX; drag.ly = e.clientY; apply();
+    };
+    const onPointerUp = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      vp.releasePointerCapture(e.pointerId); drag = null; vp.style.cursor = '';
+    };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    vp.addEventListener('gesturestart', onGestureStart, { passive: false });
+    vp.addEventListener('gesturechange', onGestureChange, { passive: false });
+    vp.addEventListener('gestureend', onGestureEnd, { passive: false });
+    vp.addEventListener('pointerdown', onPointerDown);
+    vp.addEventListener('pointermove', onPointerMove);
+    vp.addEventListener('pointerup', onPointerUp);
+    vp.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      vp.removeEventListener('wheel', onWheel);
+      vp.removeEventListener('gesturestart', onGestureStart);
+      vp.removeEventListener('gesturechange', onGestureChange);
+      vp.removeEventListener('gestureend', onGestureEnd);
+      vp.removeEventListener('pointerdown', onPointerDown);
+      vp.removeEventListener('pointermove', onPointerMove);
+      vp.removeEventListener('pointerup', onPointerUp);
+      vp.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [apply, minScale, maxScale]);
+
+  const gridSvg = `url("data:image/svg+xml,%3Csvg width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M120 0H0v120' fill='none' stroke='${encodeURIComponent(DC.grid)}' stroke-width='1'/%3E%3C/svg%3E")`;
+  return (
+    <div ref={vpRef} style={{ height:'100vh', width:'100vw', background:DC.bg, overflow:'hidden', overscrollBehavior:'none', touchAction:'none', position:'relative', fontFamily:DC.font }}>
+      <div ref={worldRef} style={{ position:'absolute', top:0, left:0, transformOrigin:'0 0', willChange:'transform', width:'max-content', minWidth:'100%', minHeight:'100%', padding:'60px 0 80px', backgroundImage:gridSvg, backgroundSize:'120px 120px' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function DCSection({ title, subtitle, children, gap = 48 }) {
+  return (
+    <div style={{ marginBottom:80, position:'relative' }}>
+      <div style={{ padding:'0 60px 36px' }}>
+        <div style={{ fontSize:22, fontWeight:600, color:DC.title, letterSpacing:-0.3, marginBottom:4 }}>{title}</div>
+        {subtitle && <div style={{ fontSize:14, fontWeight:400, color:DC.subtitle }}>{subtitle}</div>}
+      </div>
+      <div style={{ display:'flex', gap, padding:'0 60px', alignItems:'flex-start', width:'max-content' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function DCArtboard({ label, children, width, height, style = {} }) {
+  return (
+    <div style={{ position:'relative', flexShrink:0 }}>
+      {label && <div style={{ position:'absolute', bottom:'100%', left:0, paddingBottom:8, fontSize:12, fontWeight:500, color:DC.label, whiteSpace:'nowrap' }}>{label}</div>}
+      <div style={{ borderRadius:2, boxShadow:'0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06)', overflow:'hidden', width, height, background:'#fff', ...style }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+window.__DC = { DesignCanvas, DCSection, DCArtboard };
+</script>
+
+<!-- Main app screens -->
+<script type="text/babel">
+const { DesignCanvas, DCSection, DCArtboard } = window.__DC;
+
+const T = {
+  bg:'#07090c', bg1:'#0b0f14', bg2:'#10161d', bg3:'#161e27',
+  border:'#1f2a35', border2:'#2a3847', ink:'#d7e3ee', dim:'#8a9aab', faint:'#4a5968',
+  accent:'var(--accent)', accentDim:'var(--accent-dim)', glow:'var(--accent-glow)',
+  danger:'#ef4444', warn:'#f59e0b',
+  c_career:'#4ade80', c_health:'#fb923c', c_charm:'#a78bfa',
+  c_family:'#f472b6', c_social:'#60a5fa',
+};
+const APP_W = 390, APP_H = 844, SAFE_TOP = 54, TAB_H = 84;
+
+const DIMS = [
+  { key:'career', zh:'事業', en:'CAREER', w:30, c:T.c_career, arch:'宿儺',   subtitle:'訂單滿載鎖定' },
+  { key:'health', zh:'健康', en:'HEALTH', w:20, c:T.c_health, arch:'煉獄',   subtitle:'維持高檔' },
+  { key:'charm',  zh:'魅力', en:'CHARM',  w:20, c:T.c_charm,  arch:'五条悟', subtitle:'無下限輸出' },
+  { key:'family', zh:'家庭', en:'FAMILY', w:15, c:T.c_family, arch:'炭治郎', subtitle:'共鳴建構中' },
+  { key:'social', zh:'社交', en:'SOCIAL', w:15, c:T.c_social, arch:'宇髄',   subtitle:'基準線擴圈' },
+];
+const manIdx = d => +(DIMS.reduce((s,x)=>s+d[x.key]*x.w,0)/100).toFixed(1);
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed = (seed + 0x6D2B79F5) | 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const CHECKIN_KEY = 'rcl_checkin_log_v1';
+function loadCheckinLog() { try { return JSON.parse(localStorage.getItem(CHECKIN_KEY) || '[]'); } catch(e) { return []; } }
+function saveCheckinLog(log) { try { localStorage.setItem(CHECKIN_KEY, JSON.stringify(log)); } catch(e){} }
+function isoOf(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+const todayKey = () => isoOf(new Date());
+
+function checkinDelta(c) {
+  if (!c) return { career:0, health:0, charm:0, family:0, social:0 };
+  const d = { career:0, health:0, charm:0, family:0, social:0 };
+  if (c.sleep >= 7.5) { d.health += 1.5; d.charm += 0.5; }
+  else if (c.sleep >= 6.5) { d.health += 0.5; }
+  else if (c.sleep < 5.5) { d.health -= 1.5; d.charm -= 0.5; }
+  if (c.workout) { d.health += 1.2; d.charm += 0.6; }
+  const EV = {
+    '董事會':{ career:1.5, social:0.5 }, '集團策略會議':{ career:2.0 },
+    'YPO 聚會':{ social:1.2, charm:0.6 }, 'Podcast 錄製':{ charm:1.2, social:0.5 },
+    '家族時間':{ family:1.8 }, '無事件':{},
+  }[c.event] || {};
+  Object.entries(EV).forEach(([k,v]) => { d[k] = (d[k]||0) + v; });
+  if (c.mood && c.mood.trim().length > 4) { ['career','health','charm','family','social'].forEach(k => d[k] += 0.3); }
+  return d;
+}
+function checkinTotalIdx(c) {
+  const d = checkinDelta(c);
+  return +((d.career*30 + d.health*20 + d.charm*20 + d.family*15 + d.social*15) / 100).toFixed(2);
+}
+
+function genDays(n = 90) {
+  const _rng = mulberry32(0xA1B2C3);
+  const log = loadCheckinLog();
+  const byDate = {};
+  log.forEach(c => { byDate[c.date] = c; });
+  const out = [];
+  const base = { career:86, health:84, charm:87, family:82, social:84 };
+  for (let i = n-1; i >= 0; i--) {
+    const trend = (n-i)/n;
+    const noise = () => (_rng() - 0.5) * 3.5;
+    const dObj = new Date(Date.now() - i * 86400000);
+    const iso = isoOf(dObj);
+    const ci = byDate[iso];
+    const dd = checkinDelta(ci);
+    let streak = 0;
+    for (let k = i; k < n; k++) {
+      const kIso = isoOf(new Date(Date.now() - k * 86400000));
+      if (byDate[kIso]) streak++; else break;
+    }
+    const sb = Math.min(3, streak * 0.15);
+    out.push({
+      date:dObj, iso, checkedIn:!!ci, streak,
+      career: Math.round(Math.min(99, base.career + trend*6 + noise() + (i<10?3:0) + dd.career + sb)),
+      health: Math.round(Math.min(99, base.health + trend*4 + noise() + dd.health + sb)),
+      charm:  Math.round(Math.min(99, base.charm  + trend*5 + noise() + dd.charm + sb)),
+      family: Math.round(Math.min(99, base.family + trend*6 + noise() + (i<10?4:0) + dd.family + sb)),
+      social: Math.round(Math.min(99, base.social + trend*4 + noise() + dd.social + sb)),
+    });
+  }
+  return out;
+}
+
+const DEMO_DAYS = [];
+let CUR, IDX, YESTER, LAST_WK, QOD, D7, AVG7, TODAY_CI, STREAK, TODAY_BONUS;
+function rebuildState() {
+  const fresh = genDays(90);
+  DEMO_DAYS.length = 0; fresh.forEach(d => DEMO_DAYS.push(d));
+  CUR = DEMO_DAYS[DEMO_DAYS.length-1];
+  IDX = manIdx(CUR);
+  YESTER = DEMO_DAYS[DEMO_DAYS.length-2];
+  LAST_WK = DEMO_DAYS[DEMO_DAYS.length-8];
+  QOD = +(IDX - manIdx(YESTER)).toFixed(1);
+  D7  = +(IDX - manIdx(LAST_WK)).toFixed(1);
+  AVG7 = +(DEMO_DAYS.slice(-7).reduce((s,d)=>s+manIdx(d),0)/7).toFixed(1);
+  const log = loadCheckinLog();
+  TODAY_CI = log.find(c => c.date === todayKey()) || null;
+  STREAK = CUR.streak;
+  TODAY_BONUS = TODAY_CI ? checkinTotalIdx(TODAY_CI) : 0;
+}
+rebuildState();
+
+const _stateListeners = new Set();
+window._stateListeners = _stateListeners;
+function notifyStateChange() { rebuildState(); _stateListeners.forEach(fn => fn()); }
+function useAppState() {
+  const [, force] = React.useState(0);
+  React.useEffect(() => {
+    const fn = () => force(x => x+1);
+    _stateListeners.add(fn);
+    return () => _stateListeners.delete(fn);
+  }, []);
+  return { CUR, IDX, YESTER, LAST_WK, QOD, D7, AVG7, DEMO_DAYS, TODAY_CI, STREAK, TODAY_BONUS };
+}
+function submitCheckin(entry) {
+  const log = loadCheckinLog().filter(c => c.date !== entry.date);
+  log.push(entry); saveCheckinLog(log); notifyStateChange();
+}
+function undoTodayCheckin() {
+  const log = loadCheckinLog().filter(c => c.date !== todayKey());
+  saveCheckinLog(log); notifyStateChange();
+}
+
+function classify(idx) {
+  if (idx >= 95) return { tier:'DOMAIN-TIER', zh:'領域展開', sub:'無下限擴散' };
+  if (idx >= 88) return { tier:'ALPHA-TIER',  zh:'覺醒者',   sub:'頂點階位' };
+  if (idx >= 80) return { tier:'BETA-TIER',   zh:'一之型',   sub:'高位鎖定' };
+  if (idx >= 72) return { tier:'GAMMA-TIER',  zh:'貳之型',   sub:'上昇趨勢' };
+  if (idx >= 60) return { tier:'DELTA-TIER',  zh:'參之型',   sub:'築基中' };
+  return { tier:'TRAINEE', zh:'立志型', sub:'需大量輸入' };
+}
+
+/* ── Primitives ── */
+const s_shell = {
+  width:APP_W, height:APP_H, background:T.bg, color:T.ink,
+  fontFamily:'"JetBrains Mono","Noto Sans TC",ui-monospace,monospace',
+  fontSize:12, position:'relative', overflow:'hidden',
+  backgroundImage:
+    'radial-gradient(ellipse at 50% 0%, rgba(74,222,128,0.05), transparent 60%),' +
+    'repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 3px)',
+};
+
+function AppShell({ children, activeTab = 'today', hideTab = false }) {
+  return (
+    <div style={s_shell}>
+      <div style={{ position:'absolute', top:0, left:0, right:0, height:SAFE_TOP, display:'flex', alignItems:'flex-end', justifyContent:'space-between', padding:'0 24px 6px', fontSize:10, letterSpacing:'0.1em', color:T.faint, pointerEvents:'none', zIndex:5 }}>
+        <div style={{color:'var(--accent)',fontWeight:600}}>◆ RCL</div>
+        <div>SHADOW · ARMY · 09:41</div>
+      </div>
+      <div style={{ position:'absolute', top:SAFE_TOP, left:0, right:0, bottom:hideTab?0:TAB_H, overflow:'hidden' }}>
+        {children}
+      </div>
+      {!hideTab && <TabBar active={activeTab}/>}
+    </div>
+  );
+}
+
+function TabBar({ active }) {
+  const tabs = [
+    { k:'today', z:'主控', en:'TODAY', g:'◆' },
+    { k:'trend', z:'趨勢', en:'TREND', g:'≋' },
+    { k:'check', z:'覺醒', en:'LOG',   g:'⚡' },
+    { k:'boss',  z:'討伐', en:'BOSS',  g:'⚔' },
+    { k:'self',  z:'我',   en:'SELF',  g:'◈' },
+  ];
+  return (
+    <div style={{ position:'absolute', left:0, right:0, bottom:0, height:TAB_H, background:'linear-gradient(180deg, rgba(7,9,12,0.2), rgba(7,9,12,1) 40%)', borderTop:`1px solid ${T.border}`, display:'flex', paddingTop:8, paddingBottom:24 }}>
+      {tabs.map(t => {
+        const on = t.k === active;
+        return (
+          <div key={t.k} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:3 }}>
+            <div style={{ fontSize:20, lineHeight:1, color:on?'var(--accent)':T.faint, textShadow:on?'0 0 12px var(--accent)':'none' }}>{t.g}</div>
+            <div style={{ fontSize:9, letterSpacing:'0.14em', color:on?'var(--accent)':T.faint, fontWeight:on?600:400 }}>{t.en}</div>
+            <div style={{ fontSize:9, color:on?T.ink:T.faint, fontFamily:'"Noto Sans TC",sans-serif' }}>{t.z}</div>
+            {on && <div style={{ position:'absolute', top:0, width:24, height:2, background:'var(--accent)', boxShadow:'0 0 8px var(--accent)' }}/>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Ribbon({ left, right }) {
+  return (
+    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'6px 16px 8px', fontSize:10, letterSpacing:'0.1em', color:T.faint, borderBottom:`1px dashed ${T.border}` }}>
+      <span>{left}</span>
+      <span style={{display:'flex',gap:6,alignItems:'center'}}>
+        <span style={{width:6,height:6,borderRadius:'50%',background:'var(--accent)',boxShadow:'0 0 6px var(--accent)'}}/>
+        <span style={{color:'var(--accent)'}}>LIVE</span>
+        <span style={{marginLeft:6}}>{right}</span>
+      </span>
+    </div>
+  );
+}
+
+function SectionHead({ glyph, title, meta }) {
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 16px 8px', fontSize:10, letterSpacing:'0.14em' }}>
+      <span style={{color:'var(--accent)',fontWeight:600}}>{glyph} {title}</span>
+      {meta && <span style={{marginLeft:'auto',color:T.dim,fontSize:10}}>{meta}</span>}
+    </div>
+  );
+}
+
+function Panel({ children, style = {}, noPad }) {
+  return (
+    <div style={{ margin:'0 16px 12px', background:`linear-gradient(180deg, ${T.bg1}, ${T.bg})`, border:`1px solid ${T.border}`, position:'relative', padding:noPad?0:12, ...style }}>
+      {children}
+    </div>
+  );
+}
+
+/* ── Charts ── */
+function LineChart({ data, w, h, color }) {
+  const padL=30, padR=10, padT=10, padB=22;
+  const min=Math.floor(Math.min(...data)-2), max=Math.ceil(Math.max(...data)+2);
+  const step=(w-padL-padR)/(data.length-1);
+  const sY=v=>padT+(h-padT-padB)*(1-(v-min)/(max-min));
+  const pts=data.map((v,i)=>[padL+i*step,sY(v)]);
+  const d=pts.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const areaD=d+` L${pts[pts.length-1][0]} ${h-padB} L${pts[0][0]} ${h-padB} Z`;
+  const grids=[0,0.33,0.66,1].map(k=>padT+(h-padT-padB)*k);
+  return (
+    <svg width={w} height={h} style={{display:'block'}}>
+      <defs><linearGradient id="lc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.28"/><stop offset="100%" stopColor={color} stopOpacity="0"/></linearGradient></defs>
+      {grids.map((g,i)=><line key={i} x1={padL} y1={g} x2={w-padR} y2={g} stroke={T.border} strokeDasharray="2 3"/>)}
+      <path d={areaD} fill="url(#lc-g)"/>
+      <path d={d} fill="none" stroke={color} strokeWidth="1.6"/>
+      <circle cx={pts[pts.length-1][0]} cy={pts[pts.length-1][1]} r="4" fill={color} stroke={T.bg} strokeWidth="2"/>
+      {[0,Math.floor(data.length/2),data.length-1].map(i=>(
+        <text key={i} x={padL+i*step} y={h-6} fill={T.faint} fontSize="9" textAnchor="middle" fontFamily="JetBrains Mono">D-{data.length-1-i}</text>
+      ))}
+      <text x={padL-4} y={sY(max)+3} fill={T.faint} fontSize="9" textAnchor="end" fontFamily="JetBrains Mono">{max}</text>
+      <text x={padL-4} y={sY(min)+3} fill={T.faint} fontSize="9" textAnchor="end" fontFamily="JetBrains Mono">{min}</text>
+    </svg>
+  );
+}
+
+function MultiLineChart({ days, w, h }) {
+  const padL=24, padR=8, padT=8, padB=18;
+  const all=[]; DIMS.forEach(d=>days.forEach(x=>all.push(x[d.key])));
+  const min=Math.floor(Math.min(...all)-2), max=Math.ceil(Math.max(...all)+2);
+  const step=(w-padL-padR)/(days.length-1);
+  const sY=v=>padT+(h-padT-padB)*(1-(v-min)/(max-min));
+  return (
+    <svg width={w} height={h} style={{display:'block'}}>
+      {[0,0.5,1].map((k,i)=><line key={i} x1={padL} y1={padT+(h-padT-padB)*k} x2={w-padR} y2={padT+(h-padT-padB)*k} stroke={T.border} strokeDasharray="2 3"/>)}
+      {DIMS.map((dim,i)=>{
+        const dash=['','3 3','5 3','2 3','4 2'][i]||'';
+        const pts=days.map((d,j)=>[padL+j*step,sY(d[dim.key])]);
+        const p=pts.map((pt,j)=>(j===0?'M':'L')+pt[0].toFixed(1)+' '+pt[1].toFixed(1)).join(' ');
+        return <path key={dim.key} d={p} fill="none" stroke={dim.c} strokeWidth="1.3" strokeDasharray={dash} opacity="0.9"/>;
+      })}
+    </svg>
+  );
+}
+
+function Sparkline({ values, w, h, color }) {
+  const min=Math.min(...values), max=Math.max(...values);
+  const step=w/(values.length-1);
+  const sY=v=>(h-4)*(1-(v-min)/((max-min)||1))+2;
+  const d=values.map((v,i)=>(i===0?'M':'L')+(i*step).toFixed(1)+' '+sY(v).toFixed(1)).join(' ');
+  return <svg width={w} height={h}><path d={d} fill="none" stroke={color} strokeWidth="1.4"/><circle cx={w} cy={sY(values[values.length-1])} r="2.5" fill={color}/></svg>;
+}
+
+/* ════════════════════════ SCREEN 1 · TODAY ════════════════════════ */
+function TodayScreen() {
+  useAppState();
+  const cls = classify(IDX);
+  return (
+    <AppShell activeTab="today">
+      <div style={{height:'100%',overflow:'auto'}}>
+        <Ribbon
+          left={<span><span style={{color:'var(--accent)',fontWeight:600}}>RCL&lt;EQUITY&gt;</span> · DAY 293 · Y14</span>}
+          right={<span style={{color:T.dim}}>21 APR</span>}
+        />
+        <div style={{padding:'14px 16px 8px'}}>
+          <div style={{fontSize:9,letterSpacing:'0.2em',color:'var(--accent)',fontWeight:600}}>▸ RCL MAN INDEX</div>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:10,color:T.dim,marginTop:2}}>五維加權 · 100 滿分 · {cls.zh}</div>
+          <div style={{fontSize:72,fontWeight:300,lineHeight:1,color:'var(--accent)',letterSpacing:'-0.02em',textShadow:'0 0 28px var(--accent-glow)',marginTop:6,display:'flex',alignItems:'baseline'}}>
+            {Math.floor(IDX)}
+            <span style={{fontSize:40,opacity:0.7}}>.{String(IDX).split('.')[1]||'0'}</span>
+            <span style={{fontSize:11,color:T.dim,marginLeft:'auto',letterSpacing:'0.1em',textShadow:'none',lineHeight:1.4}}>
+              <div>QoD <span style={{color:'var(--accent)'}}>▲{QOD}</span></div>
+              <div>7D  <span style={{color:'var(--accent)'}}>+{D7}</span></div>
+              <div>AVG <span style={{color:T.ink}}>{AVG7}</span></div>
+            </span>
+          </div>
+          <div style={{marginTop:10,padding:'8px 10px',border:`1px solid ${T.border2}`,background:'linear-gradient(90deg, var(--accent-glow), transparent)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <span>
+              <span style={{fontSize:9,letterSpacing:'0.18em',color:'var(--accent)',fontWeight:700}}>{cls.tier}</span>
+              <span style={{marginLeft:10,fontFamily:'"Noto Serif TC",serif',fontSize:14,fontWeight:700,color:T.ink}}>{cls.zh}</span>
+            </span>
+            <span style={{fontSize:9,color:T.dim}}>{IDX>=95?'最高階位':IDX>=88?'下一階 ≥ 95 · 領域展開':'下一階 ≥ 88 · 覺醒者'}</span>
+          </div>
+        </div>
+
+        <SectionHead glyph="◇" title="FIVE DIMENSIONS · 五維" meta="WEIGHTED" />
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:1,margin:'0 16px',background:T.border,border:`1px solid ${T.border}`}}>
+          {DIMS.map(d => {
+            const v = CUR[d.key];
+            const delta = v - LAST_WK[d.key];
+            return (
+              <div key={d.key} style={{background:T.bg1,padding:'10px 12px',borderTop:`2px solid ${d.c}`}}>
+                <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between'}}>
+                  <span style={{fontSize:10,color:T.dim,letterSpacing:'0.08em'}}>
+                    <span style={{color:d.c,fontFamily:'"Noto Sans TC",sans-serif'}}>{d.zh}</span> · {d.w}%
+                  </span>
+                  <span style={{fontSize:9,color:T.faint,fontFamily:'"Noto Serif TC",serif'}}>{d.arch}</span>
+                </div>
+                <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:26,fontWeight:400,color:T.ink,marginTop:2}}>{v}<span style={{fontSize:10,color:T.faint}}>/100</span></div>
+                <div style={{fontSize:9,color:T.dim}}>
+                  <span style={{color:delta>=0?'var(--accent)':T.danger}}>{delta>=0?'▲':'▼'} {Math.abs(delta)}</span>
+                  <span style={{marginLeft:6,color:T.faint}}>7D</span>
+                </div>
+              </div>
+            );
+          })}
+          <div style={{background:T.bg2,padding:'10px 12px',borderTop:`2px solid var(--accent)`}}>
+            <div style={{fontSize:10,color:'var(--accent)',letterSpacing:'0.1em'}}>▸ 今日標籤</div>
+            <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:11,color:T.ink,lineHeight:1.5,marginTop:6}}>連續高位整固 × 家庭 7D +4 主升段</div>
+          </div>
+        </div>
+
+        <SectionHead glyph="◉" title="ANALYST NOTE · 暗影軍師" meta="09:41" />
+        <Panel>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:12,lineHeight:1.7,color:T.ink}}>
+            <b style={{color:'var(--accent)'}}>{IDX}</b> — <span style={{color:'var(--accent)'}}>連續高位整固</span>，不是停滯。
+            家庭 7D 上漲 <span style={{color:'var(--accent)'}}>+5</span>，主升段確立；
+            社交（{CUR.social}）為當前結構瓶頸，建議 7 日內集中衝刺。
+          </div>
+          <div style={{marginTop:10,paddingTop:10,borderTop:`1px dashed ${T.border}`,fontSize:11,color:T.dim,fontFamily:'"Noto Sans TC",sans-serif',lineHeight:1.6}}>
+            <b style={{color:T.warn,marginRight:4}}>突出觀察：</b>社交橫盤，將拖累綜合分。
+          </div>
+          <div style={{marginTop:12,padding:'10px 12px',borderLeft:`2px solid var(--accent)`,background:`linear-gradient(90deg, var(--accent-glow), transparent 60%)`,fontFamily:'"Noto Serif TC",serif',fontWeight:700,fontSize:14,color:T.ink,lineHeight:1.5}}>
+            停止對普通人的仁慈。
+            <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:9,color:T.dim,marginTop:4,fontWeight:400,letterSpacing:'0.08em'}}>— RCL DAILY · DAY 293</div>
+          </div>
+        </Panel>
+
+        <SectionHead glyph="⚡" title="TODAY'S CATALYST" meta={cls.tier} />
+        <Panel>
+          <div style={{borderLeft:`2px solid var(--accent)`,paddingLeft:12}}>
+            <div style={{fontSize:9,color:'var(--accent)',letterSpacing:'0.16em'}}>▸ 集團策略會議</div>
+            <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:14,color:T.ink,fontWeight:500,marginTop:6}}>事業領軍 × 連續高檔</div>
+            <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:11,color:T.dim,lineHeight:1.7,marginTop:8}}>
+              <div><span style={{color:T.faint}}>類型：</span>結構輸出 × 複利累積</div>
+              <div><span style={{color:T.faint}}>影響：</span>事業 · 健康 · 魅力 · 家庭</div>
+              <div><span style={{color:T.faint}}>可落地性：</span><span style={{color:'var(--accent)'}}>HIGH</span></div>
+              <div><span style={{color:T.faint}}>ROI：</span>連 6 日晨訓驗證 ✓</div>
+            </div>
+            <div style={{marginTop:8,fontSize:9,color:'var(--accent-dim)'}}>睡眠 8h · ☑ WORKOUT</div>
+          </div>
+        </Panel>
+        <div style={{height:30}}/>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ════════════════════════ SCREEN 2 · TREND ════════════════════════ */
+function TrendScreen() {
+  useAppState();
+  return (
+    <AppShell activeTab="trend">
+      <div style={{height:'100%',overflow:'auto'}}>
+        <Ribbon left={<span><span style={{color:'var(--accent)',fontWeight:600}}>TREND</span> · 趨勢</span>} right={<span style={{color:T.dim}}>30D / 90D</span>}/>
+        <div style={{padding:'12px 16px 4px',display:'flex',gap:6}}>
+          {['7D','30D','90D'].map((p,i)=>(
+            <div key={p} style={{flex:1,padding:'6px 0',textAlign:'center',fontSize:10,letterSpacing:'0.14em',border:`1px solid ${i===1?'var(--accent)':T.border2}`,color:i===1?'var(--accent)':T.dim,background:i===1?'var(--accent-glow)':'transparent'}}>{p}</div>
+          ))}
+        </div>
+        <SectionHead glyph="≋" title="MAN.IDX · 30D" meta={`LAST ${IDX}`} />
+        <Panel>
+          <LineChart data={DEMO_DAYS.slice(-30).map(manIdx)} w={340} h={150} color="var(--accent)"/>
+          <div style={{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:10,color:T.dim}}>
+            <span>MIN 78.2</span><span>AVG {AVG7}</span><span>MAX 91.4</span>
+          </div>
+        </Panel>
+        <SectionHead glyph="≋" title="DIMENSIONS · 五維 30D" />
+        <Panel>
+          <MultiLineChart days={DEMO_DAYS.slice(-30)} w={340} h={160}/>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:4,marginTop:10,fontSize:10,color:T.dim}}>
+            {DIMS.map(d=>(
+              <div key={d.key} style={{display:'flex',alignItems:'center',gap:4}}>
+                <span style={{width:10,height:2,background:d.c,display:'inline-block'}}/>
+                {d.zh}
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <SectionHead glyph="◇" title="PER DIMENSION · 30D" meta="SPARKLINES" />
+        <div style={{margin:'0 16px 12px'}}>
+          {DIMS.map(d => {
+            const vals = DEMO_DAYS.slice(-30).map(x=>x[d.key]);
+            const cur = vals[vals.length-1], delta = cur - vals[0];
+            return (
+              <div key={d.key} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 0',borderBottom:`1px dashed ${T.border}`}}>
+                <div style={{width:46}}>
+                  <div style={{fontSize:11,color:d.c,fontFamily:'"Noto Sans TC",sans-serif',fontWeight:500}}>{d.zh}</div>
+                  <div style={{fontSize:8,color:T.faint,letterSpacing:'0.1em'}}>{d.en}</div>
+                </div>
+                <Sparkline values={vals} w={160} h={34} color={d.c}/>
+                <div style={{marginLeft:'auto',textAlign:'right'}}>
+                  <div style={{fontSize:18,fontFamily:'"JetBrains Mono",monospace',color:T.ink,lineHeight:1}}>{cur}</div>
+                  <div style={{fontSize:9,color:delta>=0?'var(--accent)':T.danger}}>{delta>=0?'▲':'▼'} {Math.abs(delta)}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{height:30}}/>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ════════════════════════ SCREEN 3 · CHECK-IN ════════════════════════ */
+function CheckInScreen() {
+  const { TODAY_CI, TODAY_BONUS, STREAK } = useAppState();
+  const [sleep, setSleep]     = React.useState(TODAY_CI?.sleep   ?? 8);
+  const [workout, setWorkout] = React.useState(TODAY_CI?.workout ?? true);
+  const [event, setEvent]     = React.useState(TODAY_CI?.event   ?? '集團策略會議');
+  const [mood, setMood]       = React.useState(TODAY_CI?.mood    ?? '今天我要把老幹部的反對聲全部斬掉 — 規矩是我定的。');
+  const [justSubmitted, setJustSubmitted] = React.useState(false);
+
+  React.useEffect(() => {
+    if (TODAY_CI) { setSleep(TODAY_CI.sleep); setWorkout(TODAY_CI.workout); setEvent(TODAY_CI.event); setMood(TODAY_CI.mood); }
+  }, [TODAY_CI?.ts]);
+
+  const preview = checkinTotalIdx({ sleep, workout, event, mood });
+  const previewDelta = checkinDelta({ sleep, workout, event, mood });
+  const isCheckedIn = !!TODAY_CI;
+  const EVENTS = ['董事會','集團策略會議','YPO 聚會','Podcast 錄製','家族時間','無事件'];
+
+  const handleSubmit = () => {
+    submitCheckin({ date:todayKey(), ts:Date.now(), sleep, workout, event, mood });
+    setJustSubmitted(true); setTimeout(()=>setJustSubmitted(false), 2400);
+  };
+
+  return (
+    <AppShell activeTab="check">
+      <div style={{height:'100%',overflow:'auto'}}>
+        <Ribbon left={<span><span style={{color:'var(--accent)',fontWeight:600}}>⚡ CHECK-IN</span> · 晨間</span>} right={<span style={{color:T.dim}}>{isCheckedIn?'✓ 已覺醒':'STREAK '+STREAK}</span>}/>
+        <div style={{padding:'16px 16px 6px'}}>
+          <div style={{fontSize:10,color:'var(--accent)',letterSpacing:'0.2em',fontWeight:600}}>▸ MORNING PROTOCOL {isCheckedIn&&'· LOCKED IN'}</div>
+          <div style={{fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:28,color:T.ink,marginTop:6,lineHeight:1.15}}>
+            {isCheckedIn?<>已<span style={{color:'var(--accent)',textShadow:'0 0 20px var(--accent-glow)'}}>覺醒</span>。</>:<>今天，<span style={{color:'var(--accent)',textShadow:'0 0 20px var(--accent-glow)'}}>覺醒</span>。</>}
+          </div>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:11,color:T.dim,marginTop:4}}>{isCheckedIn?`今日加成 +${TODAY_BONUS.toFixed(2)} IDX · 連續 ${STREAK} 日`:'回答 4 題 · 預估 45 秒 · 影響五維'}</div>
+        </div>
+
+        <div style={{padding:'14px 16px 0'}}>
+          <div style={{fontSize:11,color:T.faint,letterSpacing:'0.08em'}}>Q1 / 4</div>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:14,color:T.ink,marginTop:4}}>昨夜睡眠時數 <span style={{fontFamily:'"JetBrains Mono",monospace',fontSize:10,color:T.faint,marginLeft:6}}>SLEEP · HOURS</span></div>
+        </div>
+        <Panel>
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+            <input type="range" min="3" max="10" step="0.5" value={sleep} onChange={e=>setSleep(+e.target.value)} style={{flex:1,height:24}}/>
+            <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:22,color:'var(--accent)',fontWeight:500,minWidth:48,textAlign:'right'}}>{sleep.toFixed(1)}h</div>
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',marginTop:2,fontSize:9,color:T.faint}}>
+            <span>3h · 疲</span><span>6h · 基本</span><span>8h · 最佳</span><span>10h</span>
+          </div>
+        </Panel>
+
+        <div style={{padding:'8px 16px 0'}}>
+          <div style={{fontSize:11,color:T.faint,letterSpacing:'0.08em'}}>Q2 / 4</div>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:14,color:T.ink,marginTop:4}}>今晨完成訓練？ <span style={{fontFamily:'"JetBrains Mono",monospace',fontSize:10,color:T.faint,marginLeft:6}}>WORKOUT</span></div>
+        </div>
+        <Panel>
+          <div style={{display:'flex',gap:8}}>
+            {[{v:true,l:'✓ 已完成'},{v:false,l:'— 未進行'}].map(({v,l})=>(
+              <button key={l} onClick={()=>setWorkout(v)} style={{flex:1,padding:'14px 0',textAlign:'center',fontSize:12,border:workout===v?'1px solid var(--accent)':`1px solid ${T.border2}`,color:workout===v?'var(--accent)':T.dim,background:workout===v?'var(--accent-glow)':'transparent',boxShadow:workout===v?'inset 0 0 12px var(--accent-glow)':'none',fontFamily:'inherit',cursor:'pointer'}}>{l}</button>
+            ))}
+          </div>
+        </Panel>
+
+        <div style={{padding:'8px 16px 0'}}>
+          <div style={{fontSize:11,color:T.faint,letterSpacing:'0.08em'}}>Q3 / 4</div>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:14,color:T.ink,marginTop:4}}>今日關鍵事件 <span style={{fontFamily:'"JetBrains Mono",monospace',fontSize:10,color:T.faint,marginLeft:6}}>KEY EVENT</span></div>
+        </div>
+        <Panel>
+          <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+            {EVENTS.map(e=>{
+              const sel=event===e;
+              return <button key={e} onClick={()=>setEvent(e)} style={{padding:'8px 10px',fontSize:11,border:sel?'1px solid var(--accent)':`1px solid ${T.border2}`,color:sel?'var(--accent)':T.dim,background:sel?'var(--accent-glow)':'transparent',fontFamily:'"Noto Sans TC",sans-serif',cursor:'pointer'}}>{e}</button>;
+            })}
+          </div>
+        </Panel>
+
+        <div style={{padding:'8px 16px 0'}}>
+          <div style={{fontSize:11,color:T.faint,letterSpacing:'0.08em'}}>Q4 / 4</div>
+          <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:14,color:T.ink,marginTop:4}}>此刻心境 · 一句話 <span style={{fontFamily:'"JetBrains Mono",monospace',fontSize:10,color:T.faint,marginLeft:6}}>STATE OF MIND</span></div>
+        </div>
+        <Panel>
+          <textarea value={mood} onChange={e=>setMood(e.target.value)} rows={2} style={{width:'100%',minHeight:54,padding:4,fontSize:13,fontFamily:'"Noto Sans TC",sans-serif',color:T.ink,lineHeight:1.6,background:'transparent',border:'none',outline:'none',resize:'none'}}/>
+        </Panel>
+
+        <div style={{padding:'10px 16px 0'}}>
+          <div style={{padding:'10px 12px',border:`1px dashed ${T.border2}`,background:'rgba(255,255,255,0.02)',display:'flex',alignItems:'center',gap:10}}>
+            <div style={{fontSize:9,color:T.faint,letterSpacing:'0.14em',flexShrink:0}}>今日預期</div>
+            <div style={{flex:1,display:'flex',gap:6,fontSize:10}}>
+              {DIMS.map(d=>{const v=previewDelta[d.key];if(v===0)return null;const pos=v>0;return<span key={d.key} style={{color:pos?'var(--accent)':T.danger,fontFamily:'"Noto Sans TC",sans-serif'}}>{d.zh}{pos?'+':''}{v.toFixed(1)}</span>;})}
+            </div>
+            <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:16,color:preview>0?'var(--accent)':T.danger,fontWeight:600,textShadow:preview>0?'0 0 10px var(--accent-glow)':'none'}}>{preview>0?'+':''}{preview.toFixed(2)}</div>
+          </div>
+        </div>
+        <div style={{padding:'10px 16px 20px'}}>
+          <button onClick={handleSubmit} style={{width:'100%',padding:'14px 0',textAlign:'center',border:isCheckedIn?`1px solid ${T.border2}`:'1px solid var(--accent)',color:isCheckedIn?T.dim:'var(--accent)',fontSize:12,letterSpacing:'0.16em',fontWeight:600,background:isCheckedIn?'transparent':`linear-gradient(90deg, var(--accent-glow), transparent, var(--accent-glow))`,boxShadow:isCheckedIn?'none':'0 0 18px var(--accent-glow)',fontFamily:'inherit',cursor:'pointer'}}>
+            {justSubmitted?'✓ 已封入 · LOCKED':isCheckedIn?'↻ 更新今日':'▶ 提交 & 覺醒'}
+          </button>
+          {isCheckedIn&&<button onClick={undoTodayCheckin} style={{marginTop:8,width:'100%',padding:'8px 0',border:'none',background:'transparent',color:T.faint,fontSize:10,letterSpacing:'0.12em',fontFamily:'inherit',cursor:'pointer'}}>✕ 撤銷今日覺醒</button>}
+        </div>
+        <div style={{height:20}}/>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ════════════════════════ SCREEN 4 · BOSS ════════════════════════ */
+function BossScreen() {
+  const { CUR } = useAppState();
+  const weakest = DIMS.reduce((a,b)=>(CUR[a.key]<=CUR[b.key]?a:b));
+  const bossVal = CUR[weakest.key];
+  const hp = Math.max(0, 100 - bossVal);
+  const etaDays = Math.max(1, Math.ceil(hp/1.25));
+  return (
+    <AppShell activeTab="boss">
+      <div style={{height:'100%',overflow:'auto'}}>
+        <Ribbon left={<span><span style={{color:T.danger,fontWeight:600}}>⚔ BOSS</span> · 討伐</span>} right={<span style={{color:T.dim}}>ACTIVE · 03</span>}/>
+        <div style={{margin:'14px 16px',padding:'24px 18px',border:`1px solid ${T.danger}`,background:`radial-gradient(ellipse at 50% 30%, rgba(239,68,68,0.2), transparent 70%), ${T.bg1}`,position:'relative'}}>
+          <div style={{fontSize:9,letterSpacing:'0.22em',color:T.danger,fontWeight:600}}>▸ CURRENT ENEMY · 03</div>
+          <svg width="120" height="140" viewBox="0 0 120 140" style={{display:'block',margin:'14px auto',filter:'drop-shadow(0 0 12px rgba(239,68,68,0.5))'}}>
+            <polygon points="60,8 112,40 112,100 60,132 8,100 8,40" fill="none" stroke={T.danger} strokeWidth="1.5"/>
+            <polygon points="60,22 100,45 100,95 60,118 20,95 20,45" fill="rgba(239,68,68,0.08)" stroke={T.danger} strokeWidth="0.8"/>
+            <circle cx="60" cy="70" r="22" fill="none" stroke={T.danger} strokeWidth="1.2"/>
+            <circle cx="60" cy="70" r="6" fill={T.danger}/>
+            <line x1="60" y1="8" x2="60" y2="132" stroke={T.danger} strokeWidth="0.5" strokeDasharray="2 2"/>
+            <line x1="8" y1="70" x2="112" y2="70" stroke={T.danger} strokeWidth="0.5" strokeDasharray="2 2"/>
+            <text x="60" y="78" textAnchor="middle" fill={T.danger} fontSize="18" fontWeight="700" fontFamily="Noto Serif TC">真人</text>
+          </svg>
+          <div style={{textAlign:'center'}}>
+            <div style={{fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:28,color:T.danger,letterSpacing:'0.08em',textShadow:'0 0 20px rgba(239,68,68,0.5)'}}>真人之壁</div>
+            <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:10,color:T.dim,letterSpacing:'0.18em',marginTop:4}}>MAHITO-03 · 無定形 · 拒結構</div>
+          </div>
+          <div style={{marginTop:18}}>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:9,color:T.faint,letterSpacing:'0.12em',marginBottom:4}}><span>ENEMY HP</span><span>{hp}/100</span></div>
+            <div style={{height:10,background:T.bg3,border:`1px solid ${T.border2}`,position:'relative',overflow:'hidden'}}>
+              <div style={{position:'absolute',left:0,top:0,bottom:0,width:`${hp}%`,background:'linear-gradient(90deg, #dc2626, #ef4444)',boxShadow:'0 0 8px rgba(239,68,68,0.5)'}}/>
+              {[25,50,75].map(x=><div key={x} style={{position:'absolute',left:`${x}%`,top:0,bottom:0,width:1,background:T.bg}}/>)}
+            </div>
+            <div style={{fontSize:9,color:T.faint,marginTop:4,fontFamily:'"Noto Sans TC",sans-serif'}}>每日 +1 訓練 → -1~2 HP · 預計 {etaDays} 日殲滅</div>
+          </div>
+        </div>
+
+        <SectionHead glyph="◆" title="WEAK POINT · 弱點分析" />
+        <Panel>
+          <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+            <div style={{width:50,padding:'10px 0',textAlign:'center',flexShrink:0,border:`1px solid ${T.danger}`,color:T.danger,background:'rgba(239,68,68,0.08)'}}>
+              <div style={{fontSize:20,fontWeight:700}}>{bossVal}</div>
+              <div style={{fontSize:8,letterSpacing:'0.12em',marginTop:2}}>{weakest.en.slice(0,3)}</div>
+            </div>
+            <div style={{flex:1}}>
+              <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:13,color:T.ink,fontWeight:500}}>{weakest.zh} · {weakest.en}</div>
+              <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:11,color:T.dim,lineHeight:1.7,marginTop:6}}>真人 · 無定形。老幹部 / 舊流程 / 人治每月變一種形狀逃避 SOP。斬！</div>
+            </div>
+          </div>
+        </Panel>
+
+        <SectionHead glyph="⚡" title="ATTACK PLAN · 斬殺策略" />
+        <Panel>
+          {[
+            {k:'I',   t:'SOP 化 3 個核心流程',      s:'訂單 → 製造 → 出貨 · 14 日內落地',      ok:true},
+            {k:'II',  t:'設立 OKR 層級',            s:'Q2 對齊總部 × 3 事業處 · 跨層決策',      ok:true},
+            {k:'III', t:'訪談「系統化大師」偷學',    s:'Podcast EP#260 候選名單鎖定',             ok:false},
+            {k:'IV',  t:'授權 3 個 L2 決策',         s:'每週砍 10 小時 CEO 會議時數',             ok:false},
+          ].map((a,i)=>(
+            <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',padding:'10px 0',borderBottom:i<3?`1px dashed ${T.border}`:'none'}}>
+              <div style={{width:28,padding:'4px 0',textAlign:'center',fontFamily:'"Noto Serif TC",serif',fontWeight:700,border:`1px solid ${a.ok?'var(--accent)':T.border2}`,color:a.ok?'var(--accent)':T.faint,fontSize:12}}>{a.k}</div>
+              <div style={{flex:1}}>
+                <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:12,color:T.ink,fontWeight:500}}>
+                  <span style={{color:a.ok?'var(--accent)':T.faint,marginRight:6}}>{a.ok?'◉':'○'}</span>{a.t}
+                </div>
+                <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:10,color:T.dim,marginTop:2,lineHeight:1.5}}>{a.s}</div>
+              </div>
+            </div>
+          ))}
+        </Panel>
+
+        <SectionHead glyph="☠" title="DEFEATED · 戰績" meta="2 KILLS" />
+        <Panel>
+          {[
+            {n:'獪岳 · 嫉妒之鬼',en:'KAIGAKU-01',d:'Y14-Q1 · 23 日 · 斷捨離抄捷徑'},
+            {n:'堕姫 · 虛榮之鬼',en:'DAKI-02',   d:'Y14-Q1 · 41 日 · 停止追虛名'},
+          ].map(k=>(
+            <div key={k.en} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderBottom:`1px dashed ${T.border}`,opacity:0.7}}>
+              <div style={{width:28,height:28,border:`1px solid ${T.faint}`,display:'flex',alignItems:'center',justifyContent:'center',color:T.faint,fontSize:14}}>✕</div>
+              <div style={{flex:1}}>
+                <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:12,color:T.dim,textDecoration:'line-through'}}>{k.n}</div>
+                <div style={{fontSize:9,color:T.faint,letterSpacing:'0.1em'}}>{k.en}</div>
+              </div>
+              <div style={{fontSize:9,color:T.faint}}>{k.d}</div>
+            </div>
+          ))}
+        </Panel>
+        <div style={{height:30}}/>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ════════════════════════ SCREEN 5 · SELF ════════════════════════ */
+function SelfScreen() {
+  useAppState();
+  const cls = classify(IDX);
+  const EPICS = [
+    {k:'vision', zh:'願景', v:88},{k:'exec',    zh:'執行', v:85},
+    {k:'brand',  zh:'敘事', v:79},{k:'system',  zh:'系統', v:72},
+    {k:'stamina',zh:'續航', v:82},
+  ];
+  const w=260,h=220,cx=w/2,cy=h/2,r=80;
+  const ang=i=>-Math.PI/2+(Math.PI*2*i/EPICS.length);
+  const grid=[0.25,0.5,0.75,1].map(k=>EPICS.map((_,i)=>[cx+Math.cos(ang(i))*r*k,cy+Math.sin(ang(i))*r*k].map(x=>x.toFixed(1)).join(',')).join(' '));
+  const dataPts=EPICS.map((e,i)=>{const v=e.v/100;return[cx+Math.cos(ang(i))*r*v,cy+Math.sin(ang(i))*r*v].map(x=>x.toFixed(1)).join(',');}).join(' ');
+  return (
+    <AppShell activeTab="self">
+      <div style={{height:'100%',overflow:'auto'}}>
+        <Ribbon left={<span><span style={{color:'var(--accent)',fontWeight:600}}>◈ SELF</span> · 我的階位</span>} right={<span style={{color:T.dim}}>TENURE Y14</span>}/>
+        <div style={{padding:'14px 16px'}}>
+          <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+            <div style={{width:72,height:88,flexShrink:0,border:`1px solid var(--accent)`,background:`repeating-linear-gradient(135deg, ${T.bg1} 0 6px, ${T.bg2} 6px 12px)`,display:'flex',alignItems:'center',justifyContent:'center',color:'var(--accent)',fontFamily:'"Noto Serif TC",serif',fontSize:30,fontWeight:900,boxShadow:'0 0 14px var(--accent-glow)'}}>廖</div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:9,letterSpacing:'0.2em',color:'var(--accent)',fontWeight:600}}>▸ RCL&lt;EQUITY&gt; · ID</div>
+              <div style={{fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:22,color:T.ink,marginTop:4,lineHeight:1.1}}>廖冠傑</div>
+              <div style={{fontSize:10,color:T.dim,marginTop:2,letterSpacing:'0.1em'}}>RICHARD LIAO · 42</div>
+              <div style={{marginTop:8,fontSize:10,fontFamily:'"Noto Sans TC",sans-serif',color:T.dim,lineHeight:1.5}}>華夏玻璃 CEO · 玻璃兄弟 Podcast · 暗影君王</div>
+            </div>
+          </div>
+          <div style={{marginTop:14,padding:'12px 14px',border:'1px solid var(--accent)',background:`linear-gradient(90deg, var(--accent-glow), transparent)`,boxShadow:'0 0 18px var(--accent-glow), inset 0 0 14px rgba(74,222,128,0.08)'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <div>
+                <div style={{fontSize:9,letterSpacing:'0.22em',color:'var(--accent)',fontWeight:600}}>CURRENT CLASS</div>
+                <div style={{fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:22,color:'var(--accent)',marginTop:2,textShadow:'0 0 14px var(--accent)',letterSpacing:'0.04em'}}>{cls.zh}</div>
+                <div style={{fontSize:10,color:T.dim,marginTop:2}}>{cls.tier} · {cls.sub}</div>
+              </div>
+              <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:42,fontWeight:300,color:'var(--accent)',textShadow:'0 0 18px var(--accent-glow)',lineHeight:1}}>{Math.floor(IDX)}</div>
+            </div>
+            <div style={{marginTop:10,fontSize:10,color:T.dim,letterSpacing:'0.1em',display:'flex',justifyContent:'space-between'}}>
+              <span>NEXT: {IDX>=95?'最高階位':IDX>=88?'領域展開':'覺醒者'}</span>
+              <span>{IDX} / {IDX>=88?95:88}</span>
+            </div>
+            <div style={{height:3,background:T.bg3,marginTop:4,position:'relative'}}>
+              <div style={{position:'absolute',left:0,top:0,bottom:0,width:`${Math.min(100,(IDX/(IDX>=88?95:88))*100)}%`,background:'var(--accent)',boxShadow:'0 0 6px var(--accent)'}}/>
+            </div>
+          </div>
+        </div>
+
+        <SectionHead glyph="◇" title="ENTREPRENEUR · 企業家五維" />
+        <Panel>
+          <div style={{display:'flex',justifyContent:'center'}}>
+            <svg width={w} height={h}>
+              {grid.map((g,i)=><polygon key={i} points={g} fill="none" stroke={T.border} strokeDasharray={i<3?'2 3':''}/>)}
+              {EPICS.map((e,i)=><line key={e.k} x1={cx} y1={cy} x2={cx+Math.cos(ang(i))*r} y2={cy+Math.sin(ang(i))*r} stroke={T.border}/>)}
+              <polygon points={dataPts} fill="var(--accent-glow)" stroke="var(--accent)" strokeWidth="1.6"/>
+              {EPICS.map((e,i)=>{const v=e.v/100;return<circle key={e.k} cx={cx+Math.cos(ang(i))*r*v} cy={cy+Math.sin(ang(i))*r*v} r="3" fill="var(--accent)"/>;})}
+              {EPICS.map((e,i)=>{const x=cx+Math.cos(ang(i))*(r+18),y=cy+Math.sin(ang(i))*(r+18);return<text key={e.k} x={x} y={y} fill={T.dim} fontSize="10" fontFamily="Noto Sans TC" textAnchor="middle" dominantBaseline="middle">{e.zh}</text>;})}
+            </svg>
+          </div>
+          <div style={{marginTop:4}}>
+            {EPICS.map(e=>(
+              <div key={e.k} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 0',borderBottom:`1px dashed ${T.border}`,fontSize:11}}>
+                <span style={{flex:1,color:T.ink,fontFamily:'"Noto Sans TC",sans-serif'}}>{e.zh}</span>
+                <span style={{padding:'1px 6px',fontSize:9,letterSpacing:'0.1em',border:`1px solid ${e.v>=85?'var(--accent)':e.v>=75?T.warn:T.danger}`,color:e.v>=85?'var(--accent)':e.v>=75?T.warn:T.danger}}>{e.v>=85?'頂':e.v>=75?'穩':'需'}</span>
+                <span style={{color:'var(--accent)',fontFamily:'"JetBrains Mono",monospace',minWidth:24,textAlign:'right'}}>{e.v}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <SectionHead glyph="◆" title="SOCIALS · 三柱經營" meta="ON-PACE 2/3" />
+        <Panel>
+          {[
+            {n:'FACEBOOK', h:'@richardliao.glass', fol:'12.4K',eng:'4.2%',pace:'3/5',ok:false},
+            {n:'INSTAGRAM',h:'@richard.liao.ceo',  fol:'8.9K', eng:'3.1%',pace:'2/4',ok:false},
+            {n:'LINKEDIN', h:'Richard Liao · CEO', fol:'6.2K', eng:'5.8%',pace:'1/3',ok:true},
+          ].map((s,i)=>(
+            <div key={s.n} style={{padding:'10px 0',borderBottom:i<2?`1px dashed ${T.border}`:'none'}}>
+              <div style={{display:'flex',alignItems:'center',gap:8}}>
+                <span style={{color:'var(--accent)',fontSize:10,letterSpacing:'0.14em',fontWeight:600}}>▣ {s.n}</span>
+                <span style={{color:T.faint,fontSize:9}}>{s.h}</span>
+                <span style={{marginLeft:'auto',fontSize:10,color:T.dim}}><b style={{color:T.ink,fontWeight:500}}>{s.fol}</b> · <b style={{color:T.ink,fontWeight:500}}>{s.eng}</b></span>
+              </div>
+              <div style={{display:'flex',gap:4,marginTop:6}}>
+                <span style={{padding:'1px 6px',fontSize:9,letterSpacing:'0.08em',border:`1px solid ${s.ok?'var(--accent)':T.warn}`,color:s.ok?'var(--accent)':T.warn}}>{s.ok?'ON-PACE':'BEHIND'}</span>
+                <span style={{padding:'1px 6px',fontSize:9,letterSpacing:'0.08em',border:`1px solid ${T.border2}`,color:T.dim}}>{s.pace} 週頻</span>
+              </div>
+            </div>
+          ))}
+        </Panel>
+
+        <SectionHead glyph="♛" title="ASPIRATION · 目標典範" meta="我想成為" />
+        <Panel>
+          <div style={{padding:'12px 14px',border:'1px solid var(--accent)',background:'linear-gradient(90deg, var(--accent-glow), transparent 70%)',marginBottom:10,position:'relative'}}>
+            <div style={{display:'flex',alignItems:'flex-start',gap:12}}>
+              <div style={{width:48,height:58,flexShrink:0,border:'1px solid var(--accent)',background:'linear-gradient(180deg, #1a0a14, #0b0f14)',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:22,color:'var(--accent)',writingMode:'vertical-rl',textOrientation:'upright',letterSpacing:'0.02em',lineHeight:1,boxShadow:'0 0 12px var(--accent-glow)'}}>宿儺</div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:9,letterSpacing:'0.22em',color:'var(--accent)',fontWeight:600}}>▸ PRIMARY · ARCHETYPE</div>
+                <div style={{fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:18,color:T.ink,marginTop:4,letterSpacing:'0.04em'}}>兩面宿儺</div>
+                <div style={{fontSize:9,color:T.dim,letterSpacing:'0.18em',marginTop:1}}>SUKUNA · 特級呪物 · 呪之王</div>
+                <div style={{marginTop:8,fontFamily:'"Noto Sans TC",sans-serif',fontSize:11,color:T.ink,lineHeight:1.6}}>我即規矩 · 一刀一劢 · 不入不必要的戰鬥</div>
+              </div>
+            </div>
+            <div style={{marginTop:10,paddingTop:10,borderTop:`1px dashed ${T.border}`,display:'flex',flexWrap:'wrap',gap:6}}>
+              {['無情決斷','絕對自信','庇离不退','領域展開'].map(t=>(
+                <span key={t} style={{padding:'2px 8px',fontSize:10,border:'1px solid var(--accent-dim)',color:'var(--accent)',background:'rgba(74,222,128,0.06)',fontFamily:'"Noto Sans TC",sans-serif'}}>◆ {t}</span>
+              ))}
+            </div>
+            <div style={{marginTop:10,display:'flex',alignItems:'center',gap:10,fontSize:9,color:T.dim,letterSpacing:'0.1em'}}>
+              <span>共鳴度</span>
+              <div style={{flex:1,height:3,background:T.bg3,position:'relative'}}>
+                <div style={{position:'absolute',inset:0,width:'68%',background:'var(--accent)',boxShadow:'0 0 6px var(--accent)'}}/>
+              </div>
+              <span style={{color:'var(--accent)',fontFamily:'"JetBrains Mono",monospace'}}>68%</span>
+            </div>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:1,background:T.border,border:`1px solid ${T.border}`}}>
+            {[
+              {n:'五条 悟',    en:'GOJO',   trait:'最強自信', pct:82, c:'#a78bfa'},
+              {n:'煉獄 杏壽郎',en:'RENGOKU',trait:'心之火炎', pct:74, c:'#fb923c'},
+              {n:'鬼舞辻 無慘',en:'MUZAN',  trait:'千年支配', pct:68, c:'#ef4444'},
+            ].map(a=>(
+              <div key={a.en} style={{background:T.bg1,padding:'10px 10px',borderTop:`2px solid ${a.c}`}}>
+                <div style={{fontFamily:'"Noto Serif TC",serif',fontSize:13,color:T.ink,fontWeight:700,lineHeight:1.2}}>{a.n}</div>
+                <div style={{fontSize:8,color:T.faint,letterSpacing:'0.14em',marginTop:2}}>{a.en}</div>
+                <div style={{fontFamily:'"Noto Sans TC",sans-serif',fontSize:10,color:T.dim,marginTop:6}}>{a.trait}</div>
+                <div style={{marginTop:6,height:2,background:T.bg3,position:'relative'}}><div style={{position:'absolute',inset:0,width:`${a.pct}%`,background:a.c}}/></div>
+                <div style={{fontSize:8,color:T.faint,marginTop:3,textAlign:'right',fontFamily:'"JetBrains Mono",monospace'}}>{a.pct}%</div>
+              </div>
+            ))}
+          </div>
+          <div style={{marginTop:10,paddingTop:10,borderTop:`1px dashed ${T.border}`,fontFamily:'"Noto Sans TC",sans-serif',fontSize:10,color:T.dim,lineHeight:1.6,fontStyle:'italic'}}>
+            ✦ 成為兩面宿儺不是冀樂，是掌握「我即規矩」的決斷力。
+          </div>
+        </Panel>
+
+        <SectionHead glyph="🎙" title="玻璃兄弟 PODCAST" meta="EP 254" />
+        <Panel>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+            {[{k:'EPISODES',v:'254',s:'累積'},{k:'AUDIENCE',v:'48K',s:'/ 62K · 77%'},{k:'AVG',v:'68%',s:'完聽率'}].map(x=>(
+              <div key={x.k}>
+                <div style={{fontSize:8,color:T.faint,letterSpacing:'0.14em'}}>{x.k}</div>
+                <div style={{fontSize:20,fontFamily:'"JetBrains Mono",monospace',color:x.k==='AUDIENCE'?T.ink:'var(--accent)',marginTop:2}}>{x.v}</div>
+                <div style={{fontSize:9,color:T.faint}}>{x.s}</div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <div style={{height:30}}/>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ════════════════════════ SCREEN 6 · AWAKEN ════════════════════════ */
+function AwakenScreen() {
+  useAppState();
+  return (
+    <AppShell hideTab={true}>
+      <div style={{height:'100%',position:'relative',background:'radial-gradient(ellipse at 50% 50%, rgba(74,222,128,0.15), transparent 60%), #000',display:'flex',alignItems:'center',justifyContent:'center'}}>
+        <svg width={APP_W} height={APP_H-SAFE_TOP} style={{position:'absolute',top:0,left:0,opacity:0.5}}>
+          {[60,110,160,220,290].map((r,i)=><circle key={i} cx={APP_W/2} cy={(APP_H-SAFE_TOP)/2} r={r} fill="none" stroke="var(--accent)" strokeWidth={i===2?1.5:0.5} strokeDasharray={i%2?'3 5':''} opacity={0.2+i*0.1}/>)}
+          {Array.from({length:12},(_,i)=>{const a=(i/12)*Math.PI*2;return<line key={i} x1={APP_W/2+Math.cos(a)*100} y1={(APP_H-SAFE_TOP)/2+Math.sin(a)*100} x2={APP_W/2+Math.cos(a)*260} y2={(APP_H-SAFE_TOP)/2+Math.sin(a)*260} stroke="var(--accent)" strokeWidth="0.5" opacity="0.4"/>;})}
+        </svg>
+        <div style={{position:'relative',textAlign:'center',padding:'40px 24px',border:'1px solid var(--accent)',background:'rgba(7,9,12,0.85)',boxShadow:'0 0 40px var(--accent-glow), inset 0 0 30px var(--accent-glow)',width:290}}>
+          <div style={{fontSize:10,letterSpacing:'0.32em',color:'var(--accent)',fontWeight:600}}>ALPHA-TIER UNLOCKED</div>
+          <div style={{fontFamily:'"Noto Serif TC",serif',fontWeight:900,fontSize:42,color:'var(--accent)',marginTop:18,letterSpacing:'0.1em',lineHeight:1.05,textShadow:'0 0 28px var(--accent), 0 0 60px var(--accent-glow)'}}>覺醒者</div>
+          <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:10,color:T.dim,letterSpacing:'0.18em',marginTop:10}}>AWAKENED · SS-RANK</div>
+          <div style={{marginTop:22,padding:'10px 0',borderTop:`1px solid ${T.border}`,borderBottom:`1px solid ${T.border}`,fontSize:11,color:T.ink,fontFamily:'"Noto Sans TC",sans-serif',lineHeight:1.6}}>
+            MAN.IDX <span style={{color:'var(--accent)',fontWeight:700,fontFamily:'"JetBrains Mono",monospace'}}>{IDX}</span><br/>五維全線突破 · 頂點階位
+          </div>
+          <div style={{marginTop:22,fontSize:10,color:T.dim,lineHeight:1.6,fontFamily:'"Noto Sans TC",sans-serif'}}>
+            <div>◆ 解鎖：BOSS 討伐模式</div>
+            <div>◆ 解鎖：暗影軍師每日建議</div>
+            <div>◆ 下一階位：領域展開 ≥ 95</div>
+          </div>
+          <div style={{marginTop:24,padding:'12px 0',border:'1px solid var(--accent)',color:'var(--accent)',fontSize:11,letterSpacing:'0.2em',fontWeight:600,background:'var(--accent-glow)'}}>▶ CONTINUE</div>
+        </div>
+        <div style={{position:'absolute',top:14,left:14,fontSize:9,color:T.dim,letterSpacing:'0.14em'}}>◆ SYS / AWAKE_SEQ.03</div>
+        <div style={{position:'absolute',bottom:14,right:14,fontSize:9,color:T.dim,letterSpacing:'0.14em'}}>21.APR · 09:41</div>
+      </div>
+    </AppShell>
+  );
+}
+
+/* ════════════════════════ PHONE FRAME ════════════════════════ */
+function Phone({ children }) {
+  return (
+    <div style={{width:APP_W,height:APP_H,borderRadius:48,overflow:'hidden',position:'relative',background:'#000',boxShadow:'0 40px 80px rgba(0,0,0,0.25), 0 0 0 8px #1a1a1a, 0 0 0 10px #333'}}>
+      <div style={{position:'absolute',top:11,left:'50%',transform:'translateX(-50%)',width:126,height:37,borderRadius:24,background:'#000',zIndex:100}}/>
+      <div style={{position:'absolute',top:17,left:30,zIndex:99,fontFamily:'-apple-system,"SF Pro",system-ui',fontWeight:600,fontSize:16,color:'var(--accent)'}}>9:41</div>
+      <div style={{position:'absolute',top:17,right:26,zIndex:99,display:'flex',gap:5,alignItems:'center'}}>
+        <svg width="18" height="11" viewBox="0 0 18 11">
+          <rect x="0" y="7" width="3" height="4" rx="0.6" fill="var(--accent)"/>
+          <rect x="4.5" y="5" width="3" height="6" rx="0.6" fill="var(--accent)"/>
+          <rect x="9" y="2.5" width="3" height="8.5" rx="0.6" fill="var(--accent)"/>
+          <rect x="13.5" y="0" width="3" height="11" rx="0.6" fill="var(--accent)"/>
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12">
+          <rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="var(--accent)" strokeOpacity="0.5" fill="none"/>
+          <rect x="2" y="2" width="18" height="8" rx="1.5" fill="var(--accent)"/>
+          <path d="M23 4v4c0.7-0.3 1.3-1 1.3-2S23.7 4.3 23 4z" fill="var(--accent)" fillOpacity="0.4"/>
+        </svg>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ScreenByKey({ k }) {
+  if (k==='today')  return <TodayScreen/>;
+  if (k==='trend')  return <TrendScreen/>;
+  if (k==='check')  return <CheckInScreen/>;
+  if (k==='boss')   return <BossScreen/>;
+  if (k==='self')   return <SelfScreen/>;
+  if (k==='awaken') return <AwakenScreen/>;
+  return <TodayScreen/>;
+}
+
+function CanvasView() {
+  const SCREENS = [
+    {k:'today', label:'01 · TODAY 主控'},
+    {k:'trend', label:'02 · TREND 趨勢'},
+    {k:'check', label:'03 · CHECK-IN 覺醒'},
+    {k:'boss',  label:'04 · BOSS 討伐'},
+    {k:'self',  label:'05 · SELF 我'},
+    {k:'awaken',label:'06 · LEVEL-UP 覺醒'},
+  ];
+  return (
+    <DesignCanvas>
+      <DCSection title="RCL<EQUITY> · Shadow Monarch Mobile" subtitle="Self-leveling personal terminal · 6 screens · 390×844 iOS · cursed-theme default" gap={72}>
+        {SCREENS.map(s=>(
+          <div key={s.k}>
+            <DCArtboard label={s.label} width={APP_W+20} height={APP_H+20} style={{background:'transparent',boxShadow:'none',borderRadius:0,padding:10}}>
+              <Phone><ScreenByKey k={s.k}/></Phone>
+            </DCArtboard>
+          </div>
+        ))}
+      </DCSection>
+    </DesignCanvas>
+  );
+}
+
+function SingleView() {
+  const [screen, setScreen] = React.useState(TWEAKS_M.screen);
+  React.useEffect(() => { window.__setScreen = setScreen; }, []);
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#f0eee9',padding:40}}>
+      <Phone><ScreenByKey k={screen}/></Phone>
+    </div>
+  );
+}
+
+function App() {
+  const [view, setView] = React.useState(TWEAKS_M.view);
+  const [, force] = React.useState(0);
+  React.useEffect(() => {
+    window.__setView = setView;
+    const fn = () => force(x=>x+1);
+    if (window._stateListeners) window._stateListeners.add(fn);
+    return () => { if (window._stateListeners) window._stateListeners.delete(fn); };
+  }, []);
+  return view==='single' ? <SingleView/> : <CanvasView/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+
+/* ── Wire tweak panel ── */
+function wireSeg(id, attr, key, applyFn) {
+  const seg = document.getElementById(id);
+  if (!seg) return;
+  seg.querySelectorAll('button').forEach(b => {
+    const v = b.getAttribute(attr);
+    if (TWEAKS_M[key] === v) b.classList.add('sel');
+    b.onclick = () => {
+      TWEAKS_M[key] = v; saveTweaksM();
+      seg.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); applyFn(v);
+    };
+  });
+}
+wireSeg('seg-theme','data-theme','theme', v => document.documentElement.setAttribute('data-theme', v));
+wireSeg('seg-view','data-view','view', v => { window.__setView && window.__setView(v); });
+['seg-screen','seg-screen2'].forEach(id => {
+  wireSeg(id,'data-screen','screen', v => {
+    ['seg-screen','seg-screen2'].forEach(id2 => {
+      const s=document.getElementById(id2);
+      if (!s) return;
+      s.querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.getAttribute('data-screen')===v));
+    });
+    window.__setScreen && window.__setScreen(v);
+    TWEAKS_M.view='single'; saveTweaksM();
+    const segV=document.getElementById('seg-view');
+    segV.querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.getAttribute('data-view')==='single'));
+    window.__setView && window.__setView('single');
+  });
+});
+</script>
+</body>
+</html>
